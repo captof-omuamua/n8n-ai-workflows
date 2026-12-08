@@ -1,0 +1,1 @@
+{"name":"n8n-runtime","private":true,"dependencies":{"n8n":"^2.50.8","playwright-core":"^1.65.2"}}

@@ -1,0 +1,969 @@
+{
+  "started_at": "2026-12-08T03:22:19.609Z",
+  "node": "v26.14.0",
+  "suites": {
+    "leads": {
+      "checks": 29,
+      "passed": 29,
+      "runs": 20,
+      "latency_ms": {
+        "min": 34,
+        "p50": 328,
+        "p95": 624,
+        "max": 1611,
+        "mean": 297
+      },
+      "fault_injection_runs_ms": [
+        {
+          "label": "llm down",
+          "ms": 2096
+        },
+        {
+          "label": "retry crm",
+          "ms": 3405
+        },
+        {
+          "label": "hard failure",
+          "ms": 2355
+        }
+      ]
+    },
+    "invoices": {
+      "checks": 17,
+      "passed": 17,
+      "runs": 13,
+      "latency_ms": {
+        "min": 56,
+        "p50": 339,
+        "p95": 1038,
+        "max": 1038,
+        "mean": 372
+      },
+      "fault_injection_runs_ms": []
+    },
+    "digest": {
+      "checks": 7,
+      "passed": 7,
+      "runs": 3,
+      "latency_ms": {
+        "min": 53,
+        "p50": 369,
+        "p95": 427,
+        "max": 427,
+        "mean": 283
+      },
+      "fault_injection_runs_ms": [
+        {
+          "label": "run 3 (LLM down)",
+          "ms": 2107
+        },
+        {
+          "label": "run 4 (Slack down)",
+          "ms": 2385
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "suite": "leads",
+      "name": "lead 1 -> processed/hot",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 2 -> processed/hot",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 3 -> processed/hot",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 4 -> processed/hot",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 5 -> processed/warm",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 6 -> processed/warm",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 7 -> processed/cold",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 8 -> processed/cold",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 9 -> processed/fallback_bad_json",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 10 -> processed/fallback_bad_schema",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 11 -> processed/llm_ok",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 12 -> processed/llm_ok",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 13 -> rejected/invalid_email",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 14 -> rejected/disposable_email",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 15 -> rejected/spam_content",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 16 -> rejected/message_too_short",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 17 -> rejected/honeypot_filled",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 18 -> duplicate",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 19 -> duplicate",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "lead 20 -> duplicate",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "sheet has exactly 12 rows (no junk, no dupes)",
+      "ok": true,
+      "detail": 12
+    },
+    {
+      "suite": "leads",
+      "name": "unique emails in sheet",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "12 reply drafts created",
+      "ok": true,
+      "detail": 12
+    },
+    {
+      "suite": "leads",
+      "name": "Slack hot alerts == hot rows in sheet (7) and >= 4",
+      "ok": true,
+      "detail": {
+        "slack": 7,
+        "hotRows": 7
+      }
+    },
+    {
+      "suite": "leads",
+      "name": "fallback rows flagged in sheet (2)",
+      "ok": true
+    },
+    {
+      "suite": "leads",
+      "name": "LLM outage (3 failures) -> fallback_llm_error, lead still processed",
+      "ok": true,
+      "detail": {
+        "status": "processed",
+        "score": 72,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "fallback_llm_error",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "name": "sheet write failing twice -> retried, lead stored once",
+      "ok": true,
+      "detail": {
+        "http": 200,
+        "body": {
+          "status": "processed",
+          "score": 45,
+          "tier": "warm",
+          "hot": false,
+          "llm_status": "llm_ok",
+          "draft": true
+        }
+      }
+    },
+    {
+      "suite": "leads",
+      "name": "sheet write failing 3x -> webhook returns 500",
+      "ok": true,
+      "detail": 500
+    },
+    {
+      "suite": "leads",
+      "name": "Error Handler workflow posted Slack alert + logged to errors sheet",
+      "ok": true,
+      "detail": {
+        "at": "2026-12-08T03:22:33.491Z",
+        "workflow": "01 Lead Intake & AI Qualification",
+        "node": "Append to leads sheet",
+        "message": "The service was not able to process your request",
+        "execution_id": "113",
+        "retry_of": ""
+      }
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-01.pdf (Northwind Supplies Ltd) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-02.pdf (Blue Harbor Consulting) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-03.pdf (Pixel & Pine Design) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-04.pdf (Greenleaf Office Co) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-05.pdf (Atlas Freight Services) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-06.pdf (Sunrise Catering) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-07.pdf (Orbit Cloud Hosting) -> ok",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-08.pdf (Redwood Legal LLP) -> needs_review/totals_mismatch",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-09.pdf (Kestrel Electronics) -> needs_review/totals_mismatch",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoice-10.pdf (Maple Print House) -> needs_review/totals_mismatch",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "invoices sheet has 7 rows",
+      "ok": true,
+      "detail": 7
+    },
+    {
+      "suite": "invoices",
+      "name": "needs_review queue has 3 rows",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "suite": "invoices",
+      "name": "extracted totals match PDFs for every good row",
+      "ok": true
+    },
+    {
+      "suite": "invoices",
+      "name": "Slack review pings == 3",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "suite": "invoices",
+      "name": "idempotency: same PDF re-sent -> duplicate, no new row",
+      "ok": true,
+      "detail": {
+        "status": "duplicate",
+        "doc_hash": "4c75d1fb7f51353b"
+      }
+    },
+    {
+      "suite": "invoices",
+      "name": "extra: future-dated invoice -> needs_review/date_in_future",
+      "ok": true,
+      "detail": {
+        "status": "needs_review",
+        "reasons": [
+          "date_in_future"
+        ],
+        "vendor": "Time Travel Ltd",
+        "invoice_number": "TT-0001",
+        "total": 110
+      }
+    },
+    {
+      "suite": "invoices",
+      "name": "extra: corrupt file -> needs_review (no_text_extracted)",
+      "ok": true,
+      "detail": {
+        "status": "needs_review",
+        "reasons": [
+          "no_text_extracted",
+          "missing_vendor",
+          "missing_invoice_number",
+          "missing_or_nonpositive_total",
+          "invalid_date"
+        ],
+        "vendor": "",
+        "invoice_number": "",
+        "total": null
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "run 1: 7 unique new items (8 in feeds, 1 shared story deduped), digest sent",
+      "ok": true,
+      "detail": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "llm_ok"
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "one Slack post + one email",
+      "ok": true,
+      "detail": {
+        "slack": 1,
+        "mail": 1
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "digest capped at 6 bullets, all 7 marked seen",
+      "ok": true,
+      "detail": {
+        "bullets": 6,
+        "seen": 7
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "run 2: nothing new, nothing sent (dedupe vs previous run)",
+      "ok": true,
+      "detail": {
+        "status": "no_new_items",
+        "fetched": 7,
+        "new_items": 0
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "LLM down -> plain-list fallback digest still sent",
+      "ok": true,
+      "detail": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "fallback_plain_list"
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "Slack down 3x -> run fails (500) and NO article is marked seen",
+      "ok": true,
+      "detail": {
+        "http": 500,
+        "seen": 0
+      }
+    },
+    {
+      "suite": "digest",
+      "name": "next run after recovery re-delivers all 7 items",
+      "ok": true,
+      "detail": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "llm_ok"
+      }
+    }
+  ],
+  "runs": [
+    {
+      "suite": "leads",
+      "label": "lead 1",
+      "ms": 624,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 100,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 2",
+      "ms": 360,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 100,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 3",
+      "ms": 343,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 100,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 4",
+      "ms": 344,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 100,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 5",
+      "ms": 337,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 45,
+        "tier": "warm",
+        "hot": false,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 6",
+      "ms": 334,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 45,
+        "tier": "warm",
+        "hot": false,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 7",
+      "ms": 328,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 20,
+        "tier": "cold",
+        "hot": false,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 8",
+      "ms": 327,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 20,
+        "tier": "cold",
+        "hot": false,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 9",
+      "ms": 331,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 64,
+        "tier": "warm",
+        "hot": false,
+        "llm_status": "fallback_bad_json",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 10",
+      "ms": 331,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 72,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "fallback_bad_schema",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 11",
+      "ms": 1611,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 90,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 12",
+      "ms": 329,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 90,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 13",
+      "ms": 44,
+      "http": 422,
+      "body": {
+        "status": "rejected",
+        "reasons": [
+          "invalid_email"
+        ]
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 14",
+      "ms": 36,
+      "http": 422,
+      "body": {
+        "status": "rejected",
+        "reasons": [
+          "disposable_email"
+        ]
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 15",
+      "ms": 39,
+      "http": 422,
+      "body": {
+        "status": "rejected",
+        "reasons": [
+          "spam_content"
+        ]
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 16",
+      "ms": 34,
+      "http": 422,
+      "body": {
+        "status": "rejected",
+        "reasons": [
+          "message_too_short"
+        ]
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 17",
+      "ms": 35,
+      "http": 422,
+      "body": {
+        "status": "rejected",
+        "reasons": [
+          "honeypot_filled"
+        ]
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 18",
+      "ms": 45,
+      "http": 200,
+      "body": {
+        "status": "duplicate",
+        "email": "dana@brightpath-logistics.com"
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 19",
+      "ms": 46,
+      "http": 200,
+      "body": {
+        "status": "duplicate",
+        "email": "marcus@northgrid.io"
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "lead 20",
+      "ms": 54,
+      "http": 200,
+      "body": {
+        "status": "duplicate",
+        "email": "sam.carter88@gmail.com"
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "llm down",
+      "ms": 2096,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 72,
+        "tier": "hot",
+        "hot": true,
+        "llm_status": "fallback_llm_error",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "retry crm",
+      "ms": 3405,
+      "http": 200,
+      "body": {
+        "status": "processed",
+        "score": 45,
+        "tier": "warm",
+        "hot": false,
+        "llm_status": "llm_ok",
+        "draft": true
+      }
+    },
+    {
+      "suite": "leads",
+      "label": "hard failure",
+      "ms": 2355,
+      "http": 500,
+      "body": {
+        "message": "Error in workflow"
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-01.pdf",
+      "ms": 1038,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Northwind Supplies Ltd",
+        "invoice_number": "NW-2026-0412",
+        "total": 1296
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-02.pdf",
+      "ms": 347,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Blue Harbor Consulting",
+        "invoice_number": "BHC-1187",
+        "total": 1500
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-03.pdf",
+      "ms": 340,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Pixel & Pine Design",
+        "invoice_number": "PP-0093",
+        "total": 1705
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-04.pdf",
+      "ms": 349,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Greenleaf Office Co",
+        "invoice_number": "GL-77310",
+        "total": 411.95
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-05.pdf",
+      "ms": 335,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Atlas Freight Services",
+        "invoice_number": "AFS-20261104",
+        "total": 2362.5
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-06.pdf",
+      "ms": 332,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Sunrise Catering",
+        "invoice_number": "SC-5521",
+        "total": 700
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-07.pdf",
+      "ms": 339,
+      "http": 200,
+      "body": {
+        "status": "ok",
+        "reasons": [],
+        "vendor": "Orbit Cloud Hosting",
+        "invoice_number": "OCH-88231",
+        "total": 432
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-08.pdf",
+      "ms": 350,
+      "http": 200,
+      "body": {
+        "status": "needs_review",
+        "reasons": [
+          "totals_mismatch (subtotal 1800 + tax 144 != total 2019.5)"
+        ],
+        "vendor": "Redwood Legal LLP",
+        "invoice_number": "RW-3340",
+        "total": 2019.5
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-09.pdf",
+      "ms": 347,
+      "http": 200,
+      "body": {
+        "status": "needs_review",
+        "reasons": [
+          "totals_mismatch (subtotal 1400 + tax 126 != total 1406)"
+        ],
+        "vendor": "Kestrel Electronics",
+        "invoice_number": "KE-90021",
+        "total": 1406
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "invoice-10.pdf",
+      "ms": 338,
+      "http": 200,
+      "body": {
+        "status": "needs_review",
+        "reasons": [
+          "totals_mismatch (subtotal 380 + tax 22.8 != total 902.8)"
+        ],
+        "vendor": "Maple Print House",
+        "invoice_number": "MPH-4410",
+        "total": 902.8
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "re-send invoice-01",
+      "ms": 56,
+      "http": 200,
+      "body": {
+        "status": "duplicate",
+        "doc_hash": "4c75d1fb7f51353b"
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "extra future date",
+      "ms": 332,
+      "http": 200,
+      "body": {
+        "status": "needs_review",
+        "reasons": [
+          "date_in_future"
+        ],
+        "vendor": "Time Travel Ltd",
+        "invoice_number": "TT-0001",
+        "total": 110
+      }
+    },
+    {
+      "suite": "invoices",
+      "label": "extra corrupt",
+      "ms": 334,
+      "http": 200,
+      "body": {
+        "status": "needs_review",
+        "reasons": [
+          "no_text_extracted",
+          "missing_vendor",
+          "missing_invoice_number",
+          "missing_or_nonpositive_total",
+          "invalid_date"
+        ],
+        "vendor": "",
+        "invoice_number": "",
+        "total": null
+      }
+    },
+    {
+      "suite": "digest",
+      "label": "run 1",
+      "ms": 427,
+      "http": 200,
+      "body": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "llm_ok"
+      }
+    },
+    {
+      "suite": "digest",
+      "label": "run 2 (same feeds)",
+      "ms": 53,
+      "http": 200,
+      "body": {
+        "status": "no_new_items",
+        "fetched": 7,
+        "new_items": 0
+      }
+    },
+    {
+      "suite": "digest",
+      "label": "run 3 (LLM down)",
+      "ms": 2107,
+      "http": 200,
+      "body": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "fallback_plain_list"
+      }
+    },
+    {
+      "suite": "digest",
+      "label": "run 4 (Slack down)",
+      "ms": 2385,
+      "http": 500,
+      "body": {
+        "message": "Error in workflow"
+      }
+    },
+    {
+      "suite": "digest",
+      "label": "run 5 (recovered)",
+      "ms": 369,
+      "http": 200,
+      "body": {
+        "status": "sent",
+        "new_items": 7,
+        "items_in_digest": 6,
+        "llm_status": "llm_ok"
+      }
+    }
+  ],
+  "total": {
+    "checks": 53,
+    "passed": 53
+  }
+}

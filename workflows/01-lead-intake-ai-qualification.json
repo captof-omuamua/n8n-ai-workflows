@@ -1,0 +1,612 @@
+{
+  "name": "01 Lead Intake & AI Qualification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wfleadintake0001-1",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "a1b2c3d4-0001-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "llm_url",
+              "value": "http://127.0.0.1:4010/v1/messages",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "llm_model",
+              "value": "claude-sonnet-4-5",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "crm_url",
+              "value": "http://127.0.0.1:4010",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "slack_url",
+              "value": "http://127.0.0.1:4010/slack/webhook",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "email_url",
+              "value": "http://127.0.0.1:4010/email/drafts",
+              "type": "string"
+            },
+            {
+              "id": "cfg-5",
+              "name": "lead_system_prompt",
+              "value": "TASK:lead_qualification\nYou qualify inbound leads for an automation agency. Reply with ONLY a JSON object, no prose: {\"score\": integer 0-100, \"tier\": \"hot\"|\"warm\"|\"cold\", \"summary\": \"one sentence\", \"intent\": \"short phrase\", \"budget_signal\": \"string\", \"next_step\": \"string\", \"reply_draft\": \"3-4 sentence friendly reply, no placeholders\"}. Hot means a real project with budget or urgency.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wfleadintake0001-2",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || {};\nconst s = (v) => String(v === undefined || v === null ? '' : v).trim();\nconst email = s(b.email).toLowerCase();\nconst lead = { name: s(b.name), email, company: s(b.company), phone: s(b.phone), message: s(b.message), source: s(b.source) || 'web-form' };\nconst reasons = [];\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) reasons.push('invalid_email');\nif (lead.name.length < 2) reasons.push('missing_name');\nif (lead.message.length < 15) reasons.push('message_too_short');\nconst dom = email.split('@')[1] || '';\nif (['mailinator.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com', 'yopmail.com'].includes(dom)) reasons.push('disposable_email');\nif (/(viagra|casino|crypto giveaway|seo (services|packages)|backlinks|bit\\.ly|click here)/i.test(lead.message)) reasons.push('spam_content');\nif ((lead.message.match(/https?:\\/\\//g) || []).length > 2) reasons.push('too_many_links');\nif (s(b.website)) reasons.push('honeypot_filled');\nreturn [{ json: { valid: reasons.length === 0, reasons, lead } }];"
+      },
+      "id": "wfleadintake0001-3",
+      "name": "Validate & clean",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wfleadintake0001-4",
+      "name": "Valid lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'rejected', reasons: $('Validate & clean').first().json.reasons }) }}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "wfleadintake0001-5",
+      "name": "Respond: rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/leads/rows?email=' + encodeURIComponent($('Validate & clean').first().json.lead.email) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "wfleadintake0001-6",
+      "name": "Lookup duplicate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.count > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wfleadintake0001-7",
+      "name": "Already in sheet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'duplicate', email: $('Validate & clean').first().json.lead.email }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wfleadintake0001-8",
+      "name": "Respond: duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.llm_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "mock-key-replace-me"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.llm_model, max_tokens: 700, system: $('Config').first().json.lead_system_prompt, messages: [{ role: 'user', content: JSON.stringify($('Validate & clean').first().json.lead) }] }) }}"
+      },
+      "id": "wfleadintake0001-9",
+      "name": "LLM: qualify lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Validate & clean').first().json.lead;\nconst r = $input.first().json || {};\nlet out = null, status = 'llm_ok', err = '';\ntry {\n  if (r.error) throw new Error('llm_call_failed');\n  let txt = (r.content && r.content[0] && r.content[0].text) || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';\n  txt = String(txt).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n  const m = txt.match(/\\{[\\s\\S]*\\}/);\n  const j = JSON.parse(m ? m[0] : txt);\n  const ok = Number.isFinite(j.score) && j.score >= 0 && j.score <= 100 && ['hot', 'warm', 'cold'].includes(j.tier) && typeof j.summary === 'string' && j.summary.length > 0;\n  if (!ok) throw new Error('schema_mismatch');\n  out = j;\n} catch (e) {\n  err = String(e.message);\n  status = err === 'llm_call_failed' ? 'fallback_llm_error' : err === 'schema_mismatch' ? 'fallback_bad_schema' : 'fallback_bad_json';\n}\nif (!out) {\n  // deterministic rule-based fallback so a lead is never lost or left unscored\n  const t = lead.message.toLowerCase();\n  let score = 25;\n  for (const w of ['urgent', 'asap', 'budget', 'automat', 'integrat', 'quote', 'proposal', 'demo', 'crm', 'workflow']) if (t.includes(w)) score += 8;\n  if (/\\$\\s?\\d/.test(t)) score += 15;\n  score = Math.min(score, 100);\n  const tier = score >= 70 ? 'hot' : score >= 45 ? 'warm' : 'cold';\n  out = {\n    score, tier, summary: 'LLM output unusable (' + status + '); rule-based score. Message: ' + lead.message.slice(0, 120),\n    intent: 'unknown', budget_signal: 'unknown', next_step: 'Human review of this lead',\n    reply_draft: 'Hi ' + (lead.name.split(' ')[0] || 'there') + ',\\n\\nThanks for getting in touch. I have received your message and will reply personally shortly.\\n\\nBest regards',\n  };\n}\nconst row = {\n  received_at: new Date().toISOString(), name: lead.name, email: lead.email, company: lead.company, phone: lead.phone,\n  message: lead.message, score: out.score, tier: out.tier, summary: out.summary, intent: out.intent || '', budget_signal: out.budget_signal || '',\n  next_step: out.next_step || '', llm_status: status, source: lead.source,\n};\nreturn [{ json: { lead, result: out, llm_status: status, hot: out.tier === 'hot', row } }];"
+      },
+      "id": "wfleadintake0001-10",
+      "name": "Parse LLM result (with fallback)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.hot }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wfleadintake0001-11",
+      "name": "Hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.slack_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: ':fire: Hot lead (' + $('Parse LLM result (with fallback)').first().json.result.score + '/100): ' + $('Parse LLM result (with fallback)').first().json.lead.name + ' <' + $('Parse LLM result (with fallback)').first().json.lead.email + '> - ' + $('Parse LLM result (with fallback)').first().json.result.summary + ' Next: ' + $('Parse LLM result (with fallback)').first().json.result.next_step }) }}"
+      },
+      "id": "wfleadintake0001-12",
+      "name": "Slack: hot lead alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/leads/rows' }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Parse LLM result (with fallback)').first().json.row) }}"
+      },
+      "id": "wfleadintake0001-13",
+      "name": "Append to leads sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.email_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $('Parse LLM result (with fallback)').first().json.lead.email, subject: 'Re: your enquiry', body: $('Parse LLM result (with fallback)').first().json.result.reply_draft, tier: $('Parse LLM result (with fallback)').first().json.result.tier, status: 'draft' }) }}"
+      },
+      "id": "wfleadintake0001-14",
+      "name": "Create reply draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'processed', score: $('Parse LLM result (with fallback)').first().json.result.score, tier: $('Parse LLM result (with fallback)').first().json.result.tier, hot: $('Parse LLM result (with fallback)').first().json.hot, llm_status: $('Parse LLM result (with fallback)').first().json.llm_status, draft: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wfleadintake0001-15",
+      "name": "Respond: processed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake\nWeb form POSTs JSON here. Junk (bad email, spam, honeypot, disposable domains) is rejected with 422. Duplicates are found by looking the email up in the leads sheet.",
+        "height": 140,
+        "width": 640,
+        "color": 4
+      },
+      "id": "wfleadintake0001-16",
+      "name": "Note 15",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        110
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. AI qualification\nLLM returns JSON (score, tier, summary, reply draft). Bad JSON, wrong schema or API failure falls back to a rule-based score so no lead is dropped. 3 retries on the HTTP call.",
+        "height": 150,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wfleadintake0001-17",
+      "name": "Note 16",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Route\nHot leads ping Slack. Every lead is appended to the sheet and gets a reply draft in Gmail drafts.",
+        "height": 130,
+        "width": 520,
+        "color": 4
+      },
+      "id": "wfleadintake0001-18",
+      "name": "Note 17",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1960,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "**Swap to real services**\nEdit the `Config` node (URLs/model). Replace \"LLM: qualify lead\" with Anthropic/OpenAI node, the sheet HTTP nodes with Google Sheets, Slack/Gmail nodes likewise. See README.",
+        "height": 150,
+        "width": 420,
+        "color": 6
+      },
+      "id": "wfleadintake0001-19",
+      "name": "Note 18",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        520
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Validate & clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & clean": {
+      "main": [
+        [
+          {
+            "node": "Valid lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid lead?": {
+      "main": [
+        [
+          {
+            "node": "Lookup duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup duplicate": {
+      "main": [
+        [
+          {
+            "node": "Already in sheet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in sheet?": {
+      "main": [
+        [
+          {
+            "node": "Respond: duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LLM: qualify lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM: qualify lead": {
+      "main": [
+        [
+          {
+            "node": "Parse LLM result (with fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse LLM result (with fallback)": {
+      "main": [
+        [
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Slack: hot lead alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append to leads sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: hot lead alert": {
+      "main": [
+        [
+          {
+            "node": "Append to leads sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to leads sheet": {
+      "main": [
+        [
+          {
+            "node": "Create reply draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create reply draft": {
+      "main": [
+        [
+          {
+            "node": "Respond: processed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WfErrHandler0001"
+  },
+  "id": "WfLeadIntake0001",
+  "pinData": {},
+  "tags": []
+}

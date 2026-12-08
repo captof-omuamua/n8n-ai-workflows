@@ -1,0 +1,82 @@
+[
+  {
+    "file": "invoice-01.pdf",
+    "vendor": "Northwind Supplies Ltd",
+    "invoice_number": "NW-2026-0412",
+    "total": 1296,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-02.pdf",
+    "vendor": "Blue Harbor Consulting",
+    "invoice_number": "BHC-1187",
+    "total": 1500,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-03.pdf",
+    "vendor": "Pixel & Pine Design",
+    "invoice_number": "PP-0093",
+    "total": 1705,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-04.pdf",
+    "vendor": "Greenleaf Office Co",
+    "invoice_number": "GL-77310",
+    "total": 411.95,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-05.pdf",
+    "vendor": "Atlas Freight Services",
+    "invoice_number": "AFS-20261104",
+    "total": 2362.5,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-06.pdf",
+    "vendor": "Sunrise Catering",
+    "invoice_number": "SC-5521",
+    "total": 700,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-07.pdf",
+    "vendor": "Orbit Cloud Hosting",
+    "invoice_number": "OCH-88231",
+    "total": 432,
+    "expect": "ok",
+    "reason": ""
+  },
+  {
+    "file": "invoice-08.pdf",
+    "vendor": "Redwood Legal LLP",
+    "invoice_number": "RW-3340",
+    "total": 2019.5,
+    "expect": "needs_review",
+    "reason": "totals_mismatch"
+  },
+  {
+    "file": "invoice-09.pdf",
+    "vendor": "Kestrel Electronics",
+    "invoice_number": "KE-90021",
+    "total": 1406,
+    "expect": "needs_review",
+    "reason": "totals_mismatch"
+  },
+  {
+    "file": "invoice-10.pdf",
+    "vendor": "Maple Print House",
+    "invoice_number": "MPH-4410",
+    "total": 902.8,
+    "expect": "needs_review",
+    "reason": "totals_mismatch"
+  }
+]

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>Fixture Feed B: Automation Digest</title><link>https://example.com/b</link><description>Synthetic fixture</description>
+<item><title>Small businesses adopt workflow automation faster</title><link>https://example.com/b/1</link><guid isPermaLink="false">b-001</guid><pubDate>Mon, 07 Dec 2026 07:15:00 GMT</pubDate><description>A survey finds invoice processing and lead follow-up are the most automated back-office tasks.</description></item>
+<item><title>Self-hosted automation tools see record downloads</title><link>https://example.com/b/2</link><guid isPermaLink="false">b-002</guid><pubDate>Sun, 06 Dec 2026 18:45:00 GMT</pubDate><description>Open-source workflow engines report growing self-hosted installs driven by data-residency concerns.</description></item>
+<item><title>Shared story: Regulators publish AI transparency guidance</title><link>https://example.com/shared/guidance</link><guid isPermaLink="false">shared-001</guid><pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate><description>New guidance asks vendors to document training data sources and evaluation results.</description></item>
+<item><title>Email parsing with LLMs: what breaks in production</title><link>https://example.com/b/3</link><guid isPermaLink="false">b-003</guid><pubDate>Sat, 05 Dec 2026 10:00:00 GMT</pubDate><description>A practitioner write-up on malformed JSON, retries and human review queues.</description></item>
+</channel></rss>

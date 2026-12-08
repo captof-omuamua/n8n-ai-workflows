@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>Fixture Feed A: AI Engineering Weekly</title><link>https://example.com/a</link><description>Synthetic fixture</description>
+<item><title>Open-weight model tops coding benchmark</title><link>https://example.com/a/1</link><guid isPermaLink="false">a-001</guid><pubDate>Mon, 07 Dec 2026 08:00:00 GMT</pubDate><description>A new open-weight model beats larger proprietary systems on a popular coding benchmark while running on a single GPU.</description></item>
+<item><title>Agents get better tool-use evaluations</title><link>https://example.com/a/2</link><guid isPermaLink="false">a-002</guid><pubDate>Mon, 07 Dec 2026 09:30:00 GMT</pubDate><description>Researchers publish an evaluation suite for multi-step tool use with realistic failure injection.</description></item>
+<item><title>Vector databases add hybrid search by default</title><link>https://example.com/a/3</link><guid isPermaLink="false">a-003</guid><pubDate>Sun, 06 Dec 2026 16:10:00 GMT</pubDate><description>Several vector stores now ship keyword plus embedding retrieval out of the box.</description></item>
+<item><title>Shared story: Regulators publish AI transparency guidance</title><link>https://example.com/shared/guidance</link><guid isPermaLink="false">shared-001</guid><pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate><description>New guidance asks vendors to document training data sources and evaluation results.</description></item>
+</channel></rss>

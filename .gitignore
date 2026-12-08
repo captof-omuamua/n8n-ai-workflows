@@ -1,0 +1,19 @@
+# runtime & local state
+runtime/node_modules/
+runtime/package-lock.json
+.n8n/
+.env
+mock/out/
+node_modules/
+*.log
+# generic
+.venv/
+.next/
+models/
+*.gguf
+*.onnx
+*.engine
+*.pt
+test-results/
+playwright-report/
+.cache/

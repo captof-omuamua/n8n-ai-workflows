@@ -1,0 +1,560 @@
+{
+  "name": "02 Invoice Inbox to Spreadsheet",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice-inbox",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wfinvoiceinbox01-1",
+      "name": "Invoice Webhook (simulated inbox)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "a1b2c3d4-0002-4000-8000-000000000002"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "llm_url",
+              "value": "http://127.0.0.1:4010/v1/messages",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "llm_model",
+              "value": "claude-sonnet-4-5",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "crm_url",
+              "value": "http://127.0.0.1:4010",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "slack_url",
+              "value": "http://127.0.0.1:4010/slack/webhook",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "tolerance",
+              "value": 0.02,
+              "type": "number"
+            },
+            {
+              "id": "cfg-5",
+              "name": "max_age_days",
+              "value": 730,
+              "type": "number"
+            },
+            {
+              "id": "cfg-6",
+              "name": "invoice_system_prompt",
+              "value": "TASK:invoice_extraction\nExtract invoice fields from the document text. Reply with ONLY a JSON object, no prose: {\"vendor\": string, \"invoice_number\": string, \"invoice_date\": \"YYYY-MM-DD\", \"currency\": \"ISO code\", \"subtotal\": number, \"tax\": number, \"total\": number}. Use null for anything you cannot find. Never guess numbers.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wfinvoiceinbox01-2",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary || {})[0] || 'file' }}",
+        "options": {}
+      },
+      "id": "wfinvoiceinbox01-3",
+      "name": "Extract PDF text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $input.first().json || {};\nconst text = String(j.text || '').replace(/\\r/g, '').trim();\n// FNV-1a over normalised text = idempotency key (same PDF re-sent => same key)\nconst norm = text.replace(/\\s+/g, ' ').toLowerCase();\nconst fnv = (s, seed) => { let h = seed >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); };\nconst doc_hash = fnv(norm, 2166136261) + fnv(norm, 5381);\nconst hook = $('Invoice Webhook (simulated inbox)').first();\nconst body = hook.json.body || {};\nlet filename = '';\ntry { const b = hook.binary || {}; filename = (b[Object.keys(b)[0]] || {}).fileName || ''; } catch (e) {}\nreturn [{ json: { text, doc_hash, sender: String(body.sender || ''), subject: String(body.subject || ''), filename, extract_error: j.error ? String(j.error.message || j.error) : '' } }];"
+      },
+      "id": "wfinvoiceinbox01-4",
+      "name": "Prepare & fingerprint",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/invoices,needs_review/rows?doc_hash=' + $json.doc_hash }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "wfinvoiceinbox01-5",
+      "name": "Already processed?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.count > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wfinvoiceinbox01-6",
+      "name": "Duplicate document?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'duplicate', doc_hash: $('Prepare & fingerprint').first().json.doc_hash }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wfinvoiceinbox01-7",
+      "name": "Respond: duplicate",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.llm_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "mock-key-replace-me"
+            },
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $('Config').first().json.llm_model, max_tokens: 500, system: $('Config').first().json.invoice_system_prompt, messages: [{ role: 'user', content: JSON.stringify({ text: $('Prepare & fingerprint').first().json.text.slice(0, 8000) }) }] }) }}"
+      },
+      "id": "wfinvoiceinbox01-8",
+      "name": "LLM: extract invoice fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const doc = $('Prepare & fingerprint').first().json;\nconst c = $('Config').first().json;\nconst r = $input.first().json || {};\nconst reasons = [];\nlet x = {};\ntry {\n  if (r.error) throw new Error('llm_call_failed');\n  let txt = (r.content && r.content[0] && r.content[0].text) || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';\n  txt = String(txt).trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');\n  const m = txt.match(/\\{[\\s\\S]*\\}/);\n  x = JSON.parse(m ? m[0] : txt);\n  if (typeof x !== 'object' || x === null) throw new Error('not_object');\n} catch (e) { reasons.push('llm_output_unusable'); x = {}; }\nif (doc.text.length < 20) reasons.push('no_text_extracted');\nconst num = (v) => (v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Number(v) : null));\nconst f = { vendor: x.vendor ? String(x.vendor).trim() : '', invoice_number: x.invoice_number ? String(x.invoice_number).trim() : '', invoice_date: x.invoice_date ? String(x.invoice_date).trim() : '',\n  currency: x.currency ? String(x.currency).trim().toUpperCase() : '', subtotal: num(x.subtotal), tax: num(x.tax), total: num(x.total) };\nif (!f.vendor) reasons.push('missing_vendor');\nif (!f.invoice_number) reasons.push('missing_invoice_number');\nif (f.total === null || f.total <= 0) reasons.push('missing_or_nonpositive_total');\n// date sanity\nconst d = /^\\d{4}-\\d{2}-\\d{2}$/.test(f.invoice_date) ? new Date(f.invoice_date + 'T00:00:00Z') : null;\nif (!d || isNaN(d)) reasons.push('invalid_date');\nelse {\n  const days = (Date.now() - d.getTime()) / 86400000;\n  if (days < -1) reasons.push('date_in_future');\n  if (days > Number(c.max_age_days)) reasons.push('date_too_old');\n}\nif (f.currency && !['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR'].includes(f.currency)) reasons.push('unknown_currency');\n// arithmetic\nif (f.total !== null && f.subtotal !== null && f.tax !== null) {\n  if (Math.abs(f.subtotal + f.tax - f.total) > Number(c.tolerance)) reasons.push('totals_mismatch (subtotal ' + f.subtotal + ' + tax ' + f.tax + ' != total ' + f.total + ')');\n  if (f.subtotal > 0 && (f.tax / f.subtotal < 0 || f.tax / f.subtotal > 0.3)) reasons.push('tax_rate_out_of_range');\n} else if (f.total !== null) reasons.push('cannot_verify_totals');\nconst status = reasons.length ? 'needs_review' : 'ok';\nconst row = { processed_at: new Date().toISOString(), doc_hash: doc.doc_hash, filename: doc.filename, sender: doc.sender, subject: doc.subject, ...f, status, review_reasons: reasons.join('; ') };\nreturn [{ json: { status, reasons, row } }];"
+      },
+      "id": "wfinvoiceinbox01-9",
+      "name": "Parse & validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status === 'ok' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wfinvoiceinbox01-10",
+      "name": "Passed validation?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/invoices/rows' }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Parse & validate').first().json.row) }}"
+      },
+      "id": "wfinvoiceinbox01-11",
+      "name": "Append to invoices sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/needs_review/rows' }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Parse & validate').first().json.row) }}"
+      },
+      "id": "wfinvoiceinbox01-12",
+      "name": "Append to needs_review queue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        340
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.slack_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: ':warning: Invoice needs review: ' + ($('Parse & validate').first().json.row.vendor || 'unknown vendor') + ' #' + $('Parse & validate').first().json.row.invoice_number + ' - ' + $('Parse & validate').first().json.reasons.join(', ') }) }}"
+      },
+      "id": "wfinvoiceinbox01-13",
+      "name": "Slack: review needed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        340
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: $('Parse & validate').first().json.status, reasons: $('Parse & validate').first().json.reasons, vendor: $('Parse & validate').first().json.row.vendor, invoice_number: $('Parse & validate').first().json.row.invoice_number, total: $('Parse & validate').first().json.row.total }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wfinvoiceinbox01-14",
+      "name": "Respond: result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Inbox (simulated)\nThis webhook stands in for the mailbox: multipart POST with a PDF in field `file`. In production replace with the **Email Trigger (IMAP)** or **Gmail Trigger** node (download attachments) - everything after it is unchanged.",
+        "height": 150,
+        "width": 640,
+        "color": 4
+      },
+      "id": "wfinvoiceinbox01-15",
+      "name": "Note 14",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Idempotency\nA fingerprint of the extracted text is looked up in both result sheets. Re-sending the same PDF does nothing.",
+        "height": 110,
+        "width": 420,
+        "color": 4
+      },
+      "id": "wfinvoiceinbox01-16",
+      "name": "Note 15",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        860,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Validation rules\nsubtotal + tax = total (tolerance), tax rate 0-30%, date real / not future / not older than max_age_days, required fields present, known currency. Any failure goes to the needs_review queue + Slack ping instead of the books.",
+        "height": 150,
+        "width": 600,
+        "color": 4
+      },
+      "id": "wfinvoiceinbox01-17",
+      "name": "Note 16",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Invoice Webhook (simulated inbox)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF text": {
+      "main": [
+        [
+          {
+            "node": "Prepare & fingerprint",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare & fingerprint": {
+      "main": [
+        [
+          {
+            "node": "Already processed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already processed?": {
+      "main": [
+        [
+          {
+            "node": "Duplicate document?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate document?": {
+      "main": [
+        [
+          {
+            "node": "Respond: duplicate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LLM: extract invoice fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM: extract invoice fields": {
+      "main": [
+        [
+          {
+            "node": "Parse & validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & validate": {
+      "main": [
+        [
+          {
+            "node": "Passed validation?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passed validation?": {
+      "main": [
+        [
+          {
+            "node": "Append to invoices sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append to needs_review queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to invoices sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond: result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to needs_review queue": {
+      "main": [
+        [
+          {
+            "node": "Slack: review needed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack: review needed": {
+      "main": [
+        [
+          {
+            "node": "Respond: result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "WfErrHandler0001"
+  },
+  "id": "WfInvoiceInbox01",
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,173 @@
+{
+  "name": "00 Error Handler (shared)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "wferrhandler0001-1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "slack_url",
+              "value": "http://127.0.0.1:4010/slack/webhook",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "crm_url",
+              "value": "http://127.0.0.1:4010",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wferrhandler0001-2",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $input.first().json;\nconst wf = (e.workflow && e.workflow.name) || 'unknown workflow';\nconst node = (e.execution && e.execution.lastNodeExecuted) || 'unknown node';\nconst msg = (e.execution && e.execution.error && e.execution.error.message) || 'no message';\nconst id = e.execution && e.execution.id;\nreturn [{ json: {\n  text: ':rotating_light: Workflow failed: ' + wf + ' at node \"' + node + '\": ' + msg + (id ? ' (execution ' + id + ')' : ''),\n  row: { at: new Date().toISOString(), workflow: wf, node, message: msg, execution_id: id || '', retry_of: (e.execution && e.execution.retryOf) || '' },\n} }];"
+      },
+      "id": "wferrhandler0001-3",
+      "name": "Format error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.slack_url }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}"
+      },
+      "id": "wferrhandler0001-4",
+      "name": "Alert Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.crm_url + '/sheets/errors/rows' }}",
+        "options": {
+          "timeout": 20000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Format error').first().json.row) }}"
+      },
+      "id": "wferrhandler0001-5",
+      "name": "Log to errors sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        120
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Shared error handler\nSet as \"Error Workflow\" in the Settings of every other workflow. Posts a Slack alert and logs a row to the `errors` sheet.\n\nSwap the two HTTP nodes for the Slack and Google Sheets nodes in production.",
+        "height": 170,
+        "width": 420,
+        "color": 4
+      },
+      "id": "wferrhandler0001-6",
+      "name": "Note 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        330
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Format error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format error": {
+      "main": [
+        [
+          {
+            "node": "Alert Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Slack": {
+      "main": [
+        [
+          {
+            "node": "Log to errors sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "WfErrHandler0001",
+  "pinData": {},
+  "tags": []
+}

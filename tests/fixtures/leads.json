@@ -1,0 +1,220 @@
+[
+  {
+    "id": 1,
+    "name": "Dana Whitfield",
+    "email": "dana@brightpath-logistics.com",
+    "company": "Brightpath Logistics",
+    "message": "We urgently need to automate invoice processing. Budget is $12,000 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "processed",
+      "tier": "hot"
+    }
+  },
+  {
+    "id": 2,
+    "name": "Marcus Lee",
+    "email": "marcus@northgrid.io",
+    "company": "Northgrid",
+    "message": "We urgently need to automate lead follow-up. Budget is $8,000 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "processed",
+      "tier": "hot"
+    }
+  },
+  {
+    "id": 3,
+    "name": "Priya Raman",
+    "email": "priya@cedarhealth.org",
+    "company": "Cedar Health",
+    "message": "We urgently need to automate patient intake emails. Budget is $25,000 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "processed",
+      "tier": "hot"
+    }
+  },
+  {
+    "id": 4,
+    "name": "Tom Becker",
+    "email": "tom@becker-builds.com",
+    "company": "Becker Builds",
+    "message": "We urgently need to automate quote requests. Budget is $6,500 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "processed",
+      "tier": "hot"
+    }
+  },
+  {
+    "id": 5,
+    "name": "Alicia Gomez",
+    "email": "alicia@lumenlabs.co",
+    "company": "Lumen Labs",
+    "message": "Looking for someone who could help us with a workflow for our weekly reporting, no fixed timeline yet.",
+    "expect": {
+      "status": "processed",
+      "tier": "warm"
+    }
+  },
+  {
+    "id": 6,
+    "name": "Henrik Olsen",
+    "email": "henrik@olsenandsons.no",
+    "company": "Olsen & Sons",
+    "message": "Looking for someone who could help us with a workflow for our weekly reporting, no fixed timeline yet.",
+    "expect": {
+      "status": "processed",
+      "tier": "warm"
+    }
+  },
+  {
+    "id": 7,
+    "name": "Sam Carter",
+    "email": "sam.carter88@gmail.com",
+    "company": "",
+    "message": "Hi, I was wondering what kind of services you offer in general. Thanks a lot!",
+    "expect": {
+      "status": "processed",
+      "tier": "cold"
+    }
+  },
+  {
+    "id": 8,
+    "name": "Jo Nguyen",
+    "email": "jo.nguyen@yahoo.com",
+    "company": "",
+    "message": "Hi, I was wondering what kind of services you offer in general. Thanks a lot!",
+    "expect": {
+      "status": "processed",
+      "tier": "cold"
+    }
+  },
+  {
+    "id": 9,
+    "name": "Bad Json Case",
+    "email": "badjson@acme-parts.com",
+    "company": "Acme Parts",
+    "message": "We need to automate order intake, budget $4,000, please send a proposal. [[bad-json]]",
+    "expect": {
+      "status": "processed",
+      "llm_status": "fallback_bad_json"
+    }
+  },
+  {
+    "id": 10,
+    "name": "Bad Schema Case",
+    "email": "badschema@zenith-print.com",
+    "company": "Zenith Print",
+    "message": "Interested in a workflow integration for our print shop CRM, budget $2,000. [[bad-schema]]",
+    "expect": {
+      "status": "processed",
+      "llm_status": "fallback_bad_schema"
+    }
+  },
+  {
+    "id": 11,
+    "name": "Flaky Api Case",
+    "email": "flaky@orchardfoods.com",
+    "company": "Orchard Foods",
+    "message": "Please quote us on automating supplier emails, budget $9,000, urgent. [[flaky]]",
+    "expect": {
+      "status": "processed",
+      "llm_status": "llm_ok"
+    }
+  },
+  {
+    "id": 12,
+    "name": "Fenced Json Case",
+    "email": "fence@kitebay.com",
+    "company": "Kite Bay",
+    "message": "We want a demo of CRM automation for our agency, budget $3,000. [[fence]]",
+    "expect": {
+      "status": "processed",
+      "llm_status": "llm_ok"
+    }
+  },
+  {
+    "id": 13,
+    "name": "No Email",
+    "email": "not-an-email",
+    "company": "",
+    "message": "Please contact me about your automation services thanks.",
+    "expect": {
+      "status": "rejected",
+      "reason": "invalid_email"
+    }
+  },
+  {
+    "id": 14,
+    "name": "Temp Mail",
+    "email": "x1y2@mailinator.com",
+    "company": "",
+    "message": "Please contact me about your automation services thanks.",
+    "expect": {
+      "status": "rejected",
+      "reason": "disposable_email"
+    }
+  },
+  {
+    "id": 15,
+    "name": "Seo Guy",
+    "email": "seo@rankfast.biz",
+    "company": "",
+    "message": "We offer SEO services and cheap backlinks for your site, click here now.",
+    "expect": {
+      "status": "rejected",
+      "reason": "spam_content"
+    }
+  },
+  {
+    "id": 16,
+    "name": "Short",
+    "email": "short@example.com",
+    "company": "",
+    "message": "hi",
+    "expect": {
+      "status": "rejected",
+      "reason": "message_too_short"
+    }
+  },
+  {
+    "id": 17,
+    "name": "Botty",
+    "email": "bot@example.org",
+    "company": "",
+    "website": "http://spam.example",
+    "message": "Hello I would like to hear about your services for sure.",
+    "expect": {
+      "status": "rejected",
+      "reason": "honeypot_filled"
+    }
+  },
+  {
+    "id": 18,
+    "name": "Dana Whitfield",
+    "email": "dana@brightpath-logistics.com",
+    "company": "Brightpath Logistics",
+    "message": "We urgently need to automate invoice processing. Budget is $12,000 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "duplicate"
+    }
+  },
+  {
+    "id": 19,
+    "name": "Marcus Lee",
+    "email": "  Marcus@Northgrid.IO ",
+    "company": "Northgrid",
+    "message": "We urgently need to automate lead follow-up. Budget is $8,000 and we want a quote and a demo this week to integrate with our CRM workflow.",
+    "expect": {
+      "status": "duplicate"
+    }
+  },
+  {
+    "id": 20,
+    "name": "Sam Carter",
+    "email": "SAM.CARTER88@gmail.com",
+    "company": "",
+    "message": "Hi, I was wondering what kind of services you offer in general. Thanks a lot!",
+    "expect": {
+      "status": "duplicate"
+    }
+  }
+]
